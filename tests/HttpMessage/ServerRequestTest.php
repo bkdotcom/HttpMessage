@@ -219,7 +219,6 @@ class ServerRequestTest extends TestCase
         $this->assertSame(array('ding' => 'dong'), $serverRequest->getParsedBody());
     }
 
-
     /**
      * @param string       $contentType Request content type
      * @param string       $body        Request body

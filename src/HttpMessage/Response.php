@@ -54,6 +54,9 @@ class Response extends Message implements ResponseInterface
         list($code, $reasonPhrase) = $this->filterCodePhrase($code, $reasonPhrase);
         $this->statusCode = $code;
         $this->reasonPhrase = $reasonPhrase;
+        $this->protocolVersion = isset($_SERVER['SERVER_PROTOCOL'])
+            ? \substr($_SERVER['SERVER_PROTOCOL'], 5)
+            : '1.1';
     }
 
     /**
