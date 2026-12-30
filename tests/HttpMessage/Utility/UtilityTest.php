@@ -7,7 +7,7 @@ use bdk\HttpMessage\Utility\Stream as StreamUtility;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers bdk\HttpMessage\Utility\Response
+ * @covers bdk\HttpMessage\Utility\Stream
  *
  * @phpcs:disable SlevomatCodingStandard.Arrays.AlphabeticallySortedByKeys.IncorrectKeyOrder
  */

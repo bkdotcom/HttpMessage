@@ -105,8 +105,6 @@ class Response
      * @param ResponseInterface $response Response instance
      *
      * @return void
-     *
-     * @phpcs:disable SlevomatCodingStandard.Namespaces.FullyQualifiedGlobalFunctions.NonFullyQualified
      */
     public static function emit(ResponseInterface $response)
     {
@@ -116,9 +114,11 @@ class Response
             $response->getStatusCode(),
             $response->getReasonPhrase()
         );
+        // @phpcs:ignore SlevomatCodingStandard.Namespaces.FullyQualifiedGlobalFunctions.NonFullyQualified
         header($httpLine, true, $response->getStatusCode());
         foreach ($response->getHeaders() as $name => $values) {
             foreach ($values as $value) {
+                // @phpcs:ignore SlevomatCodingStandard.Namespaces.FullyQualifiedGlobalFunctions.NonFullyQualified
                 header($name . ': ' . $value, false);
             }
         }

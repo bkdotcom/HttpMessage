@@ -10,6 +10,7 @@
 
 namespace bdk\HttpMessage;
 
+use bdk\HttpMessage\Utility\ParseStr;
 use InvalidArgumentException;
 use Psr\Http\Message\UploadedFileInterface;
 use RecursiveArrayIterator;
@@ -63,7 +64,7 @@ trait AssertionTrait
         throw new InvalidArgumentException(\sprintf(
             '%s must be a string, %s provided.',
             \ucfirst($what),
-            \bdk\HttpMessage\Utility\ParseStr::getDebugType($value)
+            ParseStr::getDebugType($value)
         ));
     }
 
@@ -119,7 +120,7 @@ trait AssertionTrait
         if (\is_array($value) === false) {
             throw new InvalidArgumentException(\sprintf(
                 'The header field value only accepts string and array, %s provided.',
-                \bdk\HttpMessage\Utility\ParseStr::getDebugType($value)
+                ParseStr::getDebugType($value)
             ));
         }
         if (empty($value)) {
@@ -196,7 +197,7 @@ trait AssertionTrait
         if (\is_numeric($version) === false) {
             throw new InvalidArgumentException(\sprintf(
                 'Unsupported HTTP protocol version number. %s provided.',
-                \bdk\HttpMessage\Utility\ParseStr::getDebugType($version)
+                ParseStr::getDebugType($version)
             ));
         }
         if (\in_array((string) $version, $this->validProtocolVers, true) === false) {
@@ -317,7 +318,7 @@ trait AssertionTrait
             throw new InvalidArgumentException(\sprintf(
                 'Query params must only contain scalar values, %s contains %s.',
                 $this->iteratorPath($iterator),
-                \bdk\HttpMessage\Utility\ParseStr::getDebugType($value)
+                ParseStr::getDebugType($value)
             ));
         }
     }
@@ -343,7 +344,7 @@ trait AssertionTrait
         }
         throw new InvalidArgumentException(\sprintf(
             'ParsedBody must be array, object, or null. %s provided.',
-            \bdk\HttpMessage\Utility\ParseStr::getDebugType($data)
+            ParseStr::getDebugType($data)
         ));
     }
 
@@ -362,7 +363,7 @@ trait AssertionTrait
             if (!($val instanceof UploadedFileInterface)) {
                 throw new InvalidArgumentException(\sprintf(
                     'Invalid file in uploaded files structure. Expected UploadedFileInterface, %s provided',
-                    \bdk\HttpMessage\Utility\ParseStr::getDebugType($val)
+                    ParseStr::getDebugType($val)
                 ));
             }
         });
@@ -419,7 +420,7 @@ trait AssertionTrait
         if (\is_int($code) === false) {
             throw new InvalidArgumentException(\sprintf(
                 'Status code must to be an integer, %s provided.',
-                \bdk\HttpMessage\Utility\ParseStr::getDebugType($code)
+                ParseStr::getDebugType($code)
             ));
         }
         if ($code < 100 || $code > 599) {

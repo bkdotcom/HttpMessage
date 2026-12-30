@@ -35,7 +35,7 @@ class ServerRequest
      *
      * @SuppressWarnings(PHPMD.Superglobals)
      */
-    public static function fromGlobals($parseStrOpts = array())
+    public static function fromGlobals(array $parseStrOpts = array())
     {
         $method = isset($_SERVER['REQUEST_METHOD'])
             ? $_SERVER['REQUEST_METHOD']

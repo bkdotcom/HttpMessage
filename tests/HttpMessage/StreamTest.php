@@ -113,7 +113,7 @@ class StreamTest extends TestCase
         ];
 
         $meta = $stream->getMetadata();
-        // stream_type and wrapper_type may differ due to bdk\Debug\Utility\FileStreamWrapper
+        // stream_type and wrapper_type may differ due to bdk\Utility\FileStreamWrapper
         $meta = \array_intersect_key($meta, $expectedMeta);
         \ksort($meta);
         $this->assertEquals($expectedMeta['mode'], $meta['mode']);
