@@ -11,7 +11,7 @@
 namespace bdk\HttpMessage;
 
 use bdk\HttpMessage\Request;
-use bdk\HttpMessage\Utility\ContentType;
+use bdk\HttpMessage\Utility\BodyParser;
 use bdk\HttpMessage\Utility\ParseStr;
 use bdk\HttpMessage\Utility\ServerRequest as ServerRequestUtil;
 use InvalidArgumentException;
@@ -65,6 +65,9 @@ class ServerRequest extends Request implements ServerRequestInterface
     /** @var array */
     private $attributes = array();
 
+    /** @var BodyParser|null */
+    private $bodyParser = null;
+
     /** @var array $_COOKIE */
     private $cookie = array();
 
@@ -83,15 +86,12 @@ class ServerRequest extends Request implements ServerRequestInterface
      * Non null value = explicitly set
      * If null we will obtain from URI
      *
-     * @var array|null $_GET
+     * @var array|null _GET params
      */
     private $queryParams = null;
 
     /** @var array $_SERVER */
     private $server = array();
-
-    /** @var array<string,callable> */
-    protected $bodyParsers = array();
 
     /**
      * Constructor
@@ -115,18 +115,6 @@ class ServerRequest extends Request implements ServerRequestInterface
 
         $headers = $this->getHeadersViaServer($serverParams);
         $this->setHeaders($headers);
-
-        $this->registerMediaTypeParser(ContentType::FORM, static function ($input) {
-            return ParseStr::parse($input);
-        });
-        $this->registerMediaTypeParser(ContentType::JSON, static function ($input) {
-            $parsed = \json_decode($input, true);
-            return \is_array($parsed)
-                ? $parsed
-                : null;
-        });
-        $this->registerMediaTypeParser(ContentType::XML_APP, [__CLASS__, 'parseXml']);
-        $this->registerMediaTypeParser(ContentType::XML, [__CLASS__, 'parseXml']);
     }
 
     /**
@@ -263,15 +251,7 @@ class ServerRequest extends Request implements ServerRequestInterface
             return $this->parsedBody;
         }
 
-        $contentType = $this->getHeaderLine('Content-Type');
-        $parser = $this->getBodyParser($contentType);
-        if ($parser === null) {
-            return $this->parsedBody;
-        }
-
-        $body = (string) $this->getBody();
-        $parsed = $parser($body);
-
+        $parsed = $this->getBodyParser()->parse($this->getHeaderLine('Content-Type'), $this->getBody());
         $this->assertParsedBody($parsed);
 
         $this->parsedBody = $parsed;
@@ -293,7 +273,7 @@ class ServerRequest extends Request implements ServerRequestInterface
      */
     public function registerMediaTypeParser(string $contentType, callable $callable): ServerRequestInterface
     {
-        $this->bodyParsers[$contentType] = $callable;
+        $this->getBodyParser()->registerMediaTypeParser($contentType, $callable);
         return $this;
     }
 
@@ -384,31 +364,6 @@ class ServerRequest extends Request implements ServerRequestInterface
     }
 
     /**
-     * Get parser for specified Content-Type
-     *
-     * @param string $contentType Content-Type header value
-     *
-     * @return callable|null
-     */
-    private function getBodyParser(string $contentType): ?callable
-    {
-        $contentType = \preg_replace('/\s*[;,].*$/', '', $contentType);
-        $contentType = \strtolower($contentType);
-        if (isset($this->bodyParsers[$contentType])) {
-            return $this->bodyParsers[$contentType];
-        }
-        // If not, look for a media type with a structured syntax suffix (RFC 6839)
-        $parts = \explode('+', $contentType);
-        if (\count($parts) >= 2) {
-            $contentType = 'application/' . $parts[\count($parts) - 1];
-        }
-        if (isset($this->bodyParsers[$contentType])) {
-            return $this->bodyParsers[$contentType];
-        }
-        return null;
-    }
-
-    /**
      * Get all HTTP header key/values as an associative array for the current request.
      *
      * See also the php function `getallheaders`
@@ -470,42 +425,15 @@ class ServerRequest extends Request implements ServerRequestInterface
     }
 
     /**
-     * Parse XML
+     * Get BodyParser instance
      *
-     * @param string $input XML string
-     *
-     * @return \SimpleXMLElement|null
+     * @return BodyParser
      */
-    private static function parseXml($input)
+    private function getBodyParser()
     {
-        $backupEntityLoader = self::disableXmlEntityLoader(true);
-        $backupErrors = \libxml_use_internal_errors(true);
-
-        $result = \simplexml_load_string($input);
-
-        self::disableXmlEntityLoader($backupEntityLoader);
-        \libxml_clear_errors();
-        \libxml_use_internal_errors($backupErrors);
-
-        return $result !== false
-            ? $result
-            : null;
-    }
-
-    /**
-     * Disable/enable the ability to load external entities
-     *
-     * Wrapper for `libxml_disable_entity_loader` (which is deprecated in PHP 8)
-     *
-     * @param bool $disable Disable (`true`) or enable (`false`) libxml extensions
-     *     (such as DOM, XMLWriter and XMLReader) to load external entities.
-     *
-     * @return bool previous value
-     */
-    private static function disableXmlEntityLoader(bool $disable): bool
-    {
-        return PHP_VERSION_ID < 80000
-            ? \libxml_disable_entity_loader($disable)
-            : true;
+        if ($this->bodyParser === null) {
+            $this->bodyParser = new BodyParser();
+        }
+        return $this->bodyParser;
     }
 }

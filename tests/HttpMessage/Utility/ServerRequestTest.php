@@ -3,7 +3,6 @@
 namespace bdk\Test\HttpMessage\Utility;
 
 use bdk\HttpMessage\ServerRequest;
-use bdk\HttpMessage\Utility\ParseStr;
 use bdk\HttpMessage\Utility\ContentType;
 use bdk\HttpMessage\Utility\ServerRequest as ServerRequestUtil;
 use bdk\PhpUnitPolyfill\ExpectExceptionTrait;

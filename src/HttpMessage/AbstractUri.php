@@ -48,7 +48,7 @@ abstract class AbstractUri
     /**
      * Throw exception if invalid host string.
      *
-     * @param string $host The host string to of a URI.
+     * @param string $host The host part of a URI.
      *
      * @return void
      *
@@ -62,7 +62,7 @@ abstract class AbstractUri
             // No validation required
             return;
         }
-        if ($this->isFqdn($host)) {
+        if ($this->testHost($host)) {
             return;
         }
         if (\filter_var($host, FILTER_VALIDATE_IP)) {
@@ -203,23 +203,32 @@ abstract class AbstractUri
     }
 
     /**
-     * Test if hostname is a fully-qualified domain name (FQDN)
+     * Wrapper for idn_to_ascii
      *
-     * @param string $host Hostname to test
+     * @param string $host Host to convert
      *
-     * @return bool
-     *
-     * @see https://www.regextester.com/103452
+     * @return string|false
      */
-    private function isFqdn(string $host): bool
+    private function idnToAscii(string $host)
     {
-        if (PHP_VERSION_ID >= 70000) {
-            return \filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
+        $flags = 0;
+        if (defined('IDNA_NONTRANSITIONAL_TO_ASCII')) {
+            $flags |= IDNA_NONTRANSITIONAL_TO_ASCII;
         }
-        $regexPartialHostname = '(?!-)[a-zA-Z0-9-]{0,62}[a-zA-Z0-9]';
-        $regex1 = '/(?=^.{4,253}$)(^(' . $regexPartialHostname . '\.)+[a-zA-Z]{2,63}$)/';
-        $regex2 = '/^' . $regexPartialHostname . '$/';
-        return \preg_match($regex1, $host) === 1 || \preg_match($regex2, $host) === 1;
+        // Include this if validating web/email hostnames (omit if allowing underscores like _dmarc)
+        if (defined('IDNA_USE_STD3_RULES')) {
+            $flags |= IDNA_USE_STD3_RULES;
+        }
+        $variant = \defined('INTL_IDNA_VARIANT_UTS46')
+            ? \constant('INTL_IDNA_VARIANT_UTS46')
+            : 0;
+
+        $idnaInfo = array();
+        $host = \idn_to_ascii($host, $flags, $variant, $idnaInfo);
+
+        return $host !== false && empty($idnaInfo['errors'])
+            ? $host
+            : false;
     }
 
     /**
@@ -264,5 +273,35 @@ abstract class AbstractUri
         return \preg_replace_callback($regex, static function ($matches) {
             return \rawurlencode($matches[0]);
         }, $str);
+    }
+
+    /**
+     * Test host validity
+     *
+     * @param string $host The host part of a URI.
+     *
+     * @return bool
+     */
+    private function testHost(string $host): bool
+    {
+        // Convert internationalized domain names to ASCII.
+        if (\function_exists('idn_to_ascii')) {
+            $host = $this->idnToAscii($host);
+        } elseif (\preg_match('/[^\x00-\x7F]/', $host) === 1) {
+            // Reject Unicode when IDNA support is unavailable.
+            return false;
+        }
+        if ($host === false) {
+            return false;
+        }
+
+        // Maximum hostname length: 253 characters.
+        // Maximum label length: 63 characters.
+        // Labels must start and end with an alphanumeric character.
+        $label = '[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?';
+
+        $regex = '/\A(?=.{1,253}\z)' . $label . '(?:\.' . $label . ')*\z/';
+
+        return \preg_match($regex, $host) === 1;
     }
 }
