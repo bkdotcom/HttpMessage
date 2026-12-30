@@ -429,7 +429,7 @@ class ServerRequest extends Request implements ServerRequestInterface
      *
      * @return BodyParser
      */
-    private function getBodyParser()
+    private function getBodyParser(): BodyParser
     {
         if ($this->bodyParser === null) {
             $this->bodyParser = new BodyParser();
