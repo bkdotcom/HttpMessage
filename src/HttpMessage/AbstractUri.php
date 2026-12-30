@@ -209,14 +209,14 @@ abstract class AbstractUri
      *
      * @return string|false
      */
-    private function idnToAscii(string $host)
+    private function idnToAscii($host)
     {
         $flags = 0;
-        if (defined('IDNA_NONTRANSITIONAL_TO_ASCII')) {
+        if (\defined('IDNA_NONTRANSITIONAL_TO_ASCII')) {
             $flags |= IDNA_NONTRANSITIONAL_TO_ASCII;
         }
         // Include this if validating web/email hostnames (omit if allowing underscores like _dmarc)
-        if (defined('IDNA_USE_STD3_RULES')) {
+        if (\defined('IDNA_USE_STD3_RULES')) {
             $flags |= IDNA_USE_STD3_RULES;
         }
         $variant = \defined('INTL_IDNA_VARIANT_UTS46')
