@@ -203,7 +203,7 @@ class ServerRequestTest extends TestCase
         if (PHP_VERSION_ID < 80100) {
             $reflectionMethod->setAccessible(true);
         }
-        $reflectionMethod->invokeArgs($serverRequestUtil, array(
+        $reflectionMethod->invokeArgs(null, array(
             $files,
         ));
     }
@@ -226,7 +226,7 @@ class ServerRequestTest extends TestCase
         if (PHP_VERSION_ID < 80100) {
             $reflectionMethod->setAccessible(true);
         }
-        $reflectionMethod->invokeArgs($serverRequestUtil, array(
+        $reflectionMethod->invokeArgs(null, array(
             $files,
         ));
     }
@@ -405,7 +405,7 @@ class ServerRequestTest extends TestCase
             $reflectionMethod->setAccessible(true);
         }
 
-        $uploadedFiles = $reflectionMethod->invokeArgs($serverRequestUtil, array(
+        $uploadedFiles = $reflectionMethod->invokeArgs(null, array(
             $files,
         ));
 
